@@ -15,3 +15,17 @@ Asked for: Draft the full API contract for `POST /api/v1/labs/{labId}/publish` c
 Kept: Role + ownership matrix (`401` missing auth, `403` non-TA role, `404` TA of another class to avoid cross-class information disclosure), atomic transaction lock, idempotent replay keeping original `publishedAt`, RFC 9457 `type` catalogue, and `/api/v1` sunset policy.
 Changed: Explicitly separated `lab-not-closed` (`409` with `dueAt`) from `reviews-pending` (`409` with `pendingCount`) under distinct RFC 9457 `type` URIs so a client can tell the two `409` conflicts apart without parsing human text.
 Rejected: Using `POST` body parameters or a separate `Idempotency-Key` header on `publish`, because publishing an entire lab is naturally state-idempotent (`FAQ-12`).
+
+## 2026-12-01 — Contract tests & blind Subagent implementation of `publish-lab` (PA#2)
+Tool: Antigravity (Parent Reviewer + Subagent Implementer)
+Asked for: Write HTTP + PostgreSQL contract tests first from `docs/contract/publish-lab.md`, then delegate `controller` / `service` / `repo` implementation to a blind Subagent forbidden from reading `.env` or `backend/tests/`.
+Kept: Subagent's `SELECT ... FOR UPDATE` transaction in `LabRepo`, RFC 9457 `ProblemDetails` serializer with `WWW-Authenticate: Bearer` on `401`, strict `[1-9][0-9]*` `labId` parser, and injectable clock (`nowFn`) in `publish_lab_test.go` proving `publishedAt` stays immutable across a +10 minute clock jump.
+Changed: Fixed two issues caught during review: (1) our test helper originally looked up `../../.env` instead of `../../../.env` because `go test` sets cwd to `backend/tests/contract/`; (2) the Subagent parsed `labId` and read up to 1 MiB of request body before checking `claims.Role == "ta"`, which let `student` callers trigger `400` instead of `403` — moved role check ahead of input parsing and added that rule to `AGENTS.md`, plus added `db.AutoMigrate` to `cmd/api/main.go`.
+Rejected: Subagent's unintended edit to `frontend/.gitkeep` outside its permitted `backend/` scope (reverted via `git checkout`).
+
+## 2026-12-01 — GitHub Actions CI quality gate workflow (PA#2)
+Tool: Antigravity
+Asked for: Write `.github/workflows/ci.yml` running the exact four documented commands against a real `postgres:16-alpine` service container on `pull_request`, `main`, and `pa*` tags.
+Kept: Least-privilege `permissions: { contents: read }`, `postgres:16-alpine` healthcheck, `go-version-file: backend/go.mod` so CI uses the exact Go version declared in `go.mod`, and `-count=1` so test counts are always executed and printed in CI logs.
+Changed: Verified zero `|| true`, zero `continue-on-error`, and zero `paths` filters so the required `gates` check runs unconditionally on every PR and never reports skipped-as-green.
+Rejected: Running CI only on `push` to `main` (which only runs after merge and cannot block a broken PR).

@@ -16,6 +16,7 @@ Run from the repository root (identical locally and in CI):
 - Load and validate required environment variables once at startup (`backend/internal/config`); fail fast if any variable is missing.
 - Every API error must follow RFC 9457 (`Content-Type: application/problem+json`) with `type`, `title`, `status`, and `detail`. Never leak raw SQL or internal Go errors in `500` responses.
 - Keep HTTP binding in `controller`, business rules in `service`, and GORM queries/transactions in `repo`.
+- Enforce authentication (`401`) and role checks (`403`) before parsing path parameters or reading request bodies so unauthorized callers cannot probe input validation or buffer bodies.
 - Keep LF line endings across all files (`.gitattributes`) so `gofmt` on Windows matches Linux CI.
 
 ## Never

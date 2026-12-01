@@ -2,13 +2,14 @@ package main
 
 import (
 	"log"
-	"net/http"
+	"time"
 
-	"github.com/gin-gonic/gin"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"leetkob/internal/config"
+	"leetkob/internal/model"
+	"leetkob/internal/server"
 )
 
 func main() {
@@ -17,22 +18,15 @@ func main() {
 		log.Fatalf("startup config error: %v", err)
 	}
 
-	if cfg.AppEnv == "production" {
-		gin.SetMode(gin.ReleaseMode)
-	}
-
 	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
 	if err != nil {
 		log.Fatalf("failed to connect database: %v", err)
 	}
+	if err := db.AutoMigrate(&model.User{}, &model.ClassMember{}, &model.Lab{}, &model.ReviewItem{}); err != nil {
+		log.Fatalf("failed to migrate database: %v", err)
+	}
 
-	r := gin.New()
-	r.Use(gin.Recovery())
-	r.GET("/healthz", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-
-	_ = db
+	r := server.NewRouter(db, cfg.JWTSecret, time.Now)
 	if err := r.Run(":" + cfg.Port); err != nil {
 		log.Fatalf("server exited: %v", err)
 	}
