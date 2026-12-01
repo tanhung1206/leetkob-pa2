@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: leetkob-pa2-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-leetkob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leetkob_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-leetkob_test}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-leetkob} -d $${POSTGRES_DB:-leetkob_test}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
