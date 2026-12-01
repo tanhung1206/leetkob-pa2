@@ -29,3 +29,10 @@ Asked for: Write `.github/workflows/ci.yml` running the exact four documented co
 Kept: Least-privilege `permissions: { contents: read }`, `postgres:16-alpine` healthcheck, `go-version-file: backend/go.mod` so CI uses the exact Go version declared in `go.mod`, and `-count=1` so test counts are always executed and printed in CI logs.
 Changed: Verified zero `|| true`, zero `continue-on-error`, and zero `paths` filters so the required `gates` check runs unconditionally on every PR and never reports skipped-as-green.
 Rejected: Running CI only on `push` to `main` (which only runs after merge and cannot block a broken PR).
+
+## 2026-12-01 — PR1 gate demonstration: red twice before green (PA#2)
+Tool: Antigravity
+Asked for: Push a deliberately unformatted file on a branch to prove the required `gates` check blocks a merge, then fix it.
+Kept: Branch ruleset `protect-main` (PR required, required check `gates`, empty bypass list); a direct push to `main` was rejected with `GH013`.
+Changed: The assistant's first fix only re-ran `fmtcheck` locally, so CI stayed red on the next step (`staticcheck` U1000: unused `placeholder` func). Removed the dead function and ran all four commands locally before pushing. Lesson added to `AGENTS.md`: run all four checks before every push, not just the one that failed.
+Rejected: Silencing the linter with `//lint:ignore` or `continue-on-error` — the unused function was simply deleted.
