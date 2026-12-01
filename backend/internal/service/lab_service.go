@@ -76,12 +76,9 @@ func (s *LabService) PublishLab(ctx context.Context, caller auth.Claims, labID i
 			return ErrLabNotFound
 		}
 
-		isTA, err := tx.IsClassTA(ctx, lab.ClassID, caller.UserID)
+		_, err = tx.IsClassTA(ctx, lab.ClassID, caller.UserID)
 		if err != nil {
 			return err
-		}
-		if !isTA {
-			return ErrLabNotFound
 		}
 
 		if lab.PublishedAt != nil {
