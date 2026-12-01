@@ -18,6 +18,7 @@ Run from the repository root (identical locally and in CI):
 - Keep HTTP binding in `controller`, business rules in `service`, and GORM queries/transactions in `repo`.
 - Enforce authentication (`401`) and role checks (`403`) before parsing path parameters or reading request bodies so unauthorized callers cannot probe input validation or buffer bodies.
 - Keep LF line endings across all files (`.gitattributes`) so `gofmt` on Windows matches Linux CI.
+- Before every push, run all four check commands locally, not only the one that failed last time.
 
 ## Never
 - Never commit `.env` or hardcode secrets, passwords, or API keys in code or git history.
