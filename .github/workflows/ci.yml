@@ -1,0 +1,57 @@
+name: Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['pa*']
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: gates
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: leetkob
+          POSTGRES_PASSWORD: leetkob_ci_test_only
+          POSTGRES_DB: leetkob_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U leetkob -d leetkob_test"
+          --health-interval=3s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Download dependencies
+        run: go -C backend mod download
+
+      - name: Format check
+        run: go -C backend run ./cmd/fmtcheck
+
+      - name: Type and vet check
+        run: go -C backend vet ./...
+
+      - name: Lint
+        run: go -C backend tool staticcheck ./...
+
+      - name: Run unit and contract tests
+        env:
+          TEST_DATABASE_URL: postgres://leetkob:leetkob_ci_test_only@localhost:5432/leetkob_test?sslmode=disable
+        run: go -C backend test -v -count=1 ./...
