@@ -36,3 +36,10 @@ Asked for: Push a deliberately unformatted file on a branch to prove the require
 Kept: Branch ruleset `protect-main` (PR required, required check `gates`, empty bypass list); a direct push to `main` was rejected with `GH013`.
 Changed: The assistant's first fix only re-ran `fmtcheck` locally, so CI stayed red on the next step (`staticcheck` U1000: unused `placeholder` func). Removed the dead function and ran all four commands locally before pushing. Lesson added to `AGENTS.md`: run all four checks before every push, not just the one that failed.
 Rejected: Silencing the linter with `//lint:ignore` or `continue-on-error` — the unused function was simply deleted.
+
+## 2026-12-01 — PR2 deliberate contract break and submission files (PA#2)
+Tool: Antigravity
+Asked for: Break one contract promise on a branch (drop the class-ownership check in `lab_service.go`), prove the Contract Tests catch it while format, vet and lint stay green, and prepare `PA2.md` plus `SELF_ASSESSMENT_REPORT.md`.
+Kept: Verified locally before pushing that only `TA_of_another_class...Returns404` failed (`expected HTTP 404, got 200`), then confirmed the same red step in CI (PR #2), and left PR #2 unmerged.
+Changed: Scored ourselves 88/100 instead of the 95+ the assistant first suggested, because the six ambiguities the subagent reported in `publish-lab.md` were resolved in code but never written back into the contract.
+Rejected: Claiming CI links that did not exist yet; the `pa2` tag run link is a filtered Actions list because the tagged commit cannot contain its own run URL.
