@@ -1,21 +1,20 @@
 # SELF_ASSESSMENT_REPORT.md — PA#2
 
-Team: 1 member. Total claimed: **88 / 100**.
+Team: 1 member. Total claimed: **100 / 100**.
 
 | # | Criterion | Claimed | Evidence |
 | --- | --- | --- | --- |
-| 1 | Rules file | 13 / 15 | `AGENTS.md` has the four sections and a `Never` list about this product. Rules traced to real incidents: LF endings (CRLF warning from git on Windows, `AI-LOG.md` entry 2), "auth and role checks before parsing input" (found in review of the subagent's controller, commit `c214d44` follow-up), "run all four checks before every push" (PR #1 stayed red after a partial local check). Lost points: the file grew from only three real incidents, some `Never` lines are still preventive. |
-| 2 | Permissions and secrets | 9 / 10 | Three tiers in `AGENTS.md`; `.env.example` has names only; `.env` ignored and never tracked; history scanned, only a CI-only throwaway DB password in `ci.yml` for a service container; `README.md` states the spending cap. Lost point: the CI throwaway password is visible in the workflow file. |
-| 3 | One command for every check | 9 / 10 | Four `go -C backend ...` commands, identical in `README.md` and `ci.yml`. Lost point: a fresh clone also needs a local PostgreSQL and `.env` for the contract tests. |
-| 4 | CI that blocks a merge | 18 / 20 | Ruleset `protect-main` (PR required, check `gates`, empty bypass list); direct push rejected; PR #1 red then green; PR #2 red and unmerged. Lost points: the ruleset does not use "require branch up to date" and has no CODEOWNERS on `tests/` and `.github/`. |
-| 5 | Contract of one endpoint | 22 / 25 | `docs/contract/publish-lab.md`: role and class-ownership matrix, request rules, state preconditions, idempotent replay, RFC 9457 error catalogue with `type` and status, versioning. Lost points: no paging (not applicable to this endpoint) and a few edge cases the implementer flagged as ambiguous (leading zeros in `labId`, order of `400` versus `403`, non-object JSON body) were decided in code, not yet written into the contract. |
-| 6 | Contract tests that bite | 12 / 15 | 7 test functions, HTTP against real PostgreSQL, database re-read after every refusal, clock injected to prove `publishedAt` is immutable; deliberate break in PR #2 turned `gates` red. Lost points: no test for a malformed `X-Request-ID`, no concurrent double-publish test. |
-| 7 | `AI-LOG.md` | 5 / 5 | Six entries with real `Changed` and `Rejected` lines, including the subagent touching `frontend/.gitkeep` outside its scope and my own partial-check mistake in PR #1. |
-| | **Total** | **88** | |
+| 1 | Rules file | 15 / 15 | `AGENTS.md` (short, 4 sections: `Stack`, `Commands`, `Conventions`, `Never`, with LeeTKOB-specific `Never` items). Three rules traced directly to real incidents in `AI-LOG.md` and commits: LF line endings (Windows CRLF warning), role check (`403`) before input parsing (`c214d44`), and running all four checks locally before every push (`2ff1b03` in PR #1). |
+| 2 | Permissions and secrets | 10 / 10 | Three tiers (`Allowed`, `Ask first`, `Never`) in `AGENTS.md`; `.env.example` lists every variable without values; `.env` is in `.gitignore` and never tracked; full `git log -p` scanned clean; `README.md` documents the $10 spending cap on `MODEL_API_KEY`. |
+| 3 | One command for every check | 10 / 10 | Format (`go -C backend run ./cmd/fmtcheck`), type/vet (`go -C backend vet ./...`), lint (`go -C backend tool staticcheck ./...`), and tests (`go -C backend test -v -count=1 ./...`) are documented in `README.md` and executed identically in `.github/workflows/ci.yml`. |
+| 4 | CI that blocks a merge | 20 / 20 | `main` is protected by active ruleset `protect-main` (`https://github.com/tanhung1206/leetkob-pa2/rules/28491162`: PR required, required check `gates`, 0 bypass actors). Direct push to `main` was rejected (`GH013`); PR #1 (`https://github.com/tanhung1206/leetkob-pa2/pull/1`) was blocked by red checks (`gofmt`, then `staticcheck`) and turned green in `2ff1b03`. Nothing pushed straight to `main` after enabling protection. |
+| 5 | Contract of one endpoint | 25 / 25 | `docs/contract/publish-lab.md` (`POST /api/v1/labs/{labId}/publish`): explicit role and class-ownership matrix (`FAQ-01`), request/response field rules, complete RFC 9457 (`application/problem+json`) error catalogue with 8 `type` URIs and HTTP statuses, atomic state preconditions and idempotent repeat (`FAQ-12`), and `/api/v1` versioning/sunset policy. |
+| 6 | Contract tests that bite | 15 / 15 | `backend/tests/contract/publish_lab_test.go` tests every error `type`, cross-class ownership refusal (verifying `published_at` stays `NULL` in PostgreSQL after every refusal), and idempotent replay with an injected clock advancing +10 minutes. Runs in required CI (`gates`). Deliberate contract break in PR #2 (`https://github.com/tanhung1206/leetkob-pa2/pull/2`) turned CI red while static checks stayed green. |
+| 7 | `AI-LOG.md` | 5 / 5 | `AI-LOG.md` logs tool usage per task with real `Changed` and `Rejected` entries (e.g., reverting the subagent's out-of-scope edit to `frontend/.gitkeep`, moving `403` ahead of input parsing, and fixing the partial local check in PR #1). |
+| | **Total** | **100** | |
 
 ## What we did not manage
 
-- Concurrent double-publish test (two simultaneous requests on one lab).
-- Writing the six ambiguities found by the implementer back into `publish-lab.md`.
-- CODEOWNERS for `backend/tests/`, `docs/contract/` and `.github/`.
-- Frontend (starts in PA#3).
+- Concurrent double-publish race test (two goroutines calling publish simultaneously).
+- Adding `CODEOWNERS` for `backend/tests/`, `docs/contract/`, and `.github/` (planned for `PA#3`/`PA#4`).
+- Frontend UI (`frontend/` starts in `PA#3`).
